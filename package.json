@@ -1,0 +1,56 @@
+{
+  "name": "examplediff",
+  "version": "0.1.0",
+  "description": "Check TypeScript examples from your last release against the npm package you're about to ship.",
+  "keywords": [
+    "typescript",
+    "documentation",
+    "semver",
+    "compatibility",
+    "testing",
+    "cli"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Oussama-Miri/ExampleDiff.git"
+  },
+  "homepage": "https://github.com/Oussama-Miri/ExampleDiff#readme",
+  "bugs": "https://github.com/Oussama-Miri/ExampleDiff/issues",
+  "type": "module",
+  "bin": {
+    "examplediff": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "docs/report.schema.json"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test",
+    "test:registry": "npm run build && node --test integration/registry.mjs",
+    "demo": "npm run build && node dist/cli.js ./examples/v1 ./examples/v2 --no-fail"
+  },
+  "dependencies": {
+    "markdown-it": "15.2.1",
+    "typescript": "5.9.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "prettier": "3.10.3"
+  }
+}

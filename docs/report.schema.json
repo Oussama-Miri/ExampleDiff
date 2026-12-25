@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ExampleDiff report v1",
+  "description": "TypeScript example compatibility between two releases of the same package.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "packageName",
+    "baseline",
+    "candidate",
+    "docs",
+    "summary",
+    "examples"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "const": 1 },
+    "packageName": { "type": "string", "minLength": 1 },
+    "baseline": { "type": "string", "minLength": 1, "description": "Installed baseline version." },
+    "candidate": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Installed candidate version."
+    },
+    "docs": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Path to the supplied Markdown file or a versioned label for the baseline README."
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Counts of examples, including blocks skipped because the baseline failed.",
+      "required": ["total", "passed", "broken", "skipped"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "broken": { "type": "integer", "minimum": 0 },
+        "skipped": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "examples": {
+      "type": "array",
+      "description": "All extracted examples in document order.",
+      "items": { "$ref": "#/$defs/ExampleResult" }
+    }
+  },
+  "$defs": {
+    "ExampleResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line", "heading", "status", "baseline", "candidate"],
+      "properties": {
+        "line": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "First line of code in the Markdown file."
+        },
+        "heading": {
+          "type": "string",
+          "description": "Preceding section heading, or an empty string."
+        },
+        "status": { "type": "string", "enum": ["passed", "broken", "skipped"] },
+        "baseline": { "type": "array", "items": { "$ref": "#/$defs/Diagnostic" } },
+        "candidate": { "type": "array", "items": { "$ref": "#/$defs/Diagnostic" } }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "status": { "const": "passed" },
+            "baseline": { "type": "array", "maxItems": 0 },
+            "candidate": { "type": "array", "maxItems": 0 }
+          }
+        },
+        {
+          "properties": {
+            "status": { "const": "broken" },
+            "baseline": { "type": "array", "maxItems": 0 },
+            "candidate": { "type": "array", "minItems": 1 }
+          }
+        },
+        {
+          "properties": {
+            "status": { "const": "skipped" },
+            "baseline": { "type": "array", "minItems": 1 }
+          }
+        }
+      ]
+    },
+    "Diagnostic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["line", "column", "code", "message"],
+      "properties": {
+        "line": { "type": "integer", "minimum": 1, "description": "One-based source line." },
+        "column": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "One-based TypeScript column."
+        },
+        "code": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "TypeScript diagnostic number without the TS prefix."
+        },
+        "message": { "type": "string" },
+        "inSetup": {
+          "type": "boolean",
+          "description": "True when the location refers to the shared setup file."
+        }
+      }
+    }
+  }
+}

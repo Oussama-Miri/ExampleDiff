@@ -1,0 +1,74 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm test
+
+  package:
+    name: Registry checks and packaged CLI
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-fund --no-audit
+      - run: npm run format:check
+      - run: npm run test:registry
+      - name: Install the published file set in a clean consumer
+        run: |
+          set -euo pipefail
+          tarball=$(npm pack --ignore-scripts --silent)
+          consumer=$(mktemp -d)
+          npm install --prefix "$consumer" --ignore-scripts --no-audit --no-fund "$PWD/$tarball"
+          "$consumer/node_modules/.bin/examplediff" ./examples/v1 ./examples/v2 --no-fail --format json > "$consumer/report.json"
+          node -e "const { summary } = require(process.argv[1]); if (summary.broken !== 1 || summary.passed !== 1) process.exit(1)" "$consumer/report.json"
+
+  action:
+    name: GitHub Action smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: ./
+        with:
+          baseline: ./examples/v1
+          candidate: ./examples/v2
+          docs: examples/v1/README.md
+          fail-on-breaking: "false"

@@ -1,0 +1,61 @@
+name: ExampleDiff
+description: Check whether a candidate npm package still supports the previous release's TypeScript examples.
+author: Oussama-Miri
+branding:
+  icon: book-open
+  color: blue
+inputs:
+  baseline:
+    description: Exact public npm package version, local package directory or .tgz
+    required: true
+  candidate:
+    description: Built local package directory, .tgz or exact npm version
+    default: "."
+  docs:
+    description: Optional path to Markdown examples in the checkout
+    default: ""
+  setup:
+    description: Optional path to TypeScript prepended to every example
+    default: ""
+  fail-on-breaking:
+    description: Set to false to warn on newly broken examples
+    default: "true"
+  fail-on-skip:
+    description: Set to true to fail if any example already failed on the baseline
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - name: Build the pinned ExampleDiff action
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        node -e "if (Number(process.versions.node.split('.')[0]) < 22) throw Error('ExampleDiff requires Node.js 22 or later')"
+        npm ci --ignore-scripts --include=dev --no-fund --no-audit
+        node node_modules/typescript/bin/tsc -p tsconfig.json
+    - name: Compare documented examples
+      shell: bash
+      env:
+        ED_BASELINE: ${{ inputs.baseline }}
+        ED_CANDIDATE: ${{ inputs.candidate }}
+        ED_DOCS: ${{ inputs.docs }}
+        ED_SETUP: ${{ inputs.setup }}
+        ED_BREAKING: ${{ inputs.fail-on-breaking }}
+        ED_SKIP: ${{ inputs.fail-on-skip }}
+      run: |
+        set -euo pipefail
+        args=(--format github)
+        if [[ -n "$ED_DOCS" ]]; then args+=("--docs=$ED_DOCS"); fi
+        if [[ -n "$ED_SETUP" ]]; then args+=("--setup=$ED_SETUP"); fi
+        case "$ED_BREAKING" in
+          true) ;;
+          false) args+=(--no-fail) ;;
+          *) echo "fail-on-breaking must be true or false" >&2; exit 2 ;;
+        esac
+        case "$ED_SKIP" in
+          true) args+=(--fail-on-skip) ;;
+          false) ;;
+          *) echo "fail-on-skip must be true or false" >&2; exit 2 ;;
+        esac
+        node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}" -- "$ED_BASELINE" "$ED_CANDIDATE"

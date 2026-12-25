@@ -1,0 +1,16 @@
+name: Feature request
+description: Describe a release check that ExampleDiff could help with
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: What do you need to check before a release?
+      description: Include a typical package layout or example if useful.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a useful result look like?
+    validations:
+      required: true
