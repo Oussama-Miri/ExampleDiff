@@ -36,8 +36,10 @@ The demo uses `--no-fail` so you can inspect the intentional incompatibility. Ru
 Install the prebuilt [GitHub release](https://github.com/Oussama-Miri/ExampleDiff/releases/tag/v0.1.0) in the project you maintain.
 
 ```sh
-npm install --save-dev https://github.com/Oussama-Miri/ExampleDiff/releases/download/v0.1.0/examplediff-0.1.0.tgz
+npm install --save-dev --allow-remote=root https://github.com/Oussama-Miri/ExampleDiff/releases/download/v0.1.0/examplediff-0.1.0.tgz
 ```
+
+The flag allows direct URL dependencies for this command. With npm 12, use `npm ci --allow-remote=root` when reinstalling from that lockfile. If your project disallows remote dependencies, [download the archive](https://github.com/Oussama-Miri/ExampleDiff/releases/download/v0.1.0/examplediff-0.1.0.tgz), check its SHA-256 against the release notes, and run `npm install --save-dev ./examplediff-0.1.0.tgz`. Keep that file available at the same path for future installs.
 
 Build your package first. Replace `my-lib@1.2.3` with your actual published name and exact version.
 
