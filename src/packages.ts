@@ -214,7 +214,10 @@ export async function preparePackage(spec: string, root: string): Promise<Prepar
     if (info?.isDirectory()) {
       const data = await manifest(source);
       expected = identity(data);
-      await npm(root, "pack", pathToFileURL(await packSource(source, root, data)).href);
+      // Windows runners can give TEMP a short (8.3) path. npm 10 and 11
+      // misresolve file URLs containing the resulting tilde in a directory.
+      const packDirectory = await realpath(await packSource(source, root, data));
+      await npm(root, "pack", pathToFileURL(packDirectory).href);
       const files = (await readdir(root)).filter((name) => name.endsWith(".tgz"));
       if (files.length !== 1)
         throw new Error("npm pack did not produce exactly one package archive.");

@@ -51,9 +51,11 @@ jobs:
           set -euo pipefail
           tarball=$(npm pack --ignore-scripts --silent)
           consumer=$(mktemp -d)
+          echo '{"private":true}' > "$consumer/package.json"
           npm install --prefix "$consumer" --ignore-scripts --no-audit --no-fund "$PWD/$tarball"
           "$consumer/node_modules/.bin/examplediff" ./examples/v1 ./examples/v2 --no-fail --format json > "$consumer/report.json"
           node -e "const { summary } = require(process.argv[1]); if (summary.broken !== 1 || summary.passed !== 1) process.exit(1)" "$consumer/report.json"
+          "$consumer/node_modules/.bin/examplediff" "$tarball" "$tarball" --fail-on-skip
 
   action:
     name: GitHub Action smoke test

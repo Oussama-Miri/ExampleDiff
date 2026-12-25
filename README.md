@@ -88,6 +88,23 @@ An empty document or a run with zero baseline passes always returns **exit code 
 
 Use `--format text` (default), `json`, `markdown` or `github`. Use `--output <file>` to save a report. See the [versioned JSON schema](docs/report.schema.json) and [Node API](docs/usage.md#node-api).
 
+## Use it from TypeScript
+
+Build a migration checklist from a release comparison. Each result links a failing example back to the first line of its code block.
+
+```ts
+import { compare } from "examplediff";
+
+const report = await compare({ baseline: "my-lib@1.2.3", candidate: "." });
+for (const example of report.examples) {
+  if (example.status === "broken") {
+    console.log(report.docs, example.line, example.heading);
+  }
+}
+```
+
+The packaging check in this repository uses ExampleDiff to type-check this snippet against the actual release archive.
+
 ## Real release check
 
 From the cloned repository, run `npm run test:registry` to reproduce these comparisons of the Zod 3.24.2 README with [shared setup](examples/zod-setup.ts).
